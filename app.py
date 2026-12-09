@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from starlette.applications import Starlette
-from starlette.responses import HTMLResponse, RedirectResponse
+from starlette.responses import FileResponse, HTMLResponse, RedirectResponse
 from starlette.routing import Route
 
 from caricamenti import (
@@ -28,8 +28,14 @@ STYLE = """
   .frame { width: min(1120px, 100%); margin: 0 auto; padding: 0 24px; }
   header { background: #233930; color: #f7f3ea; padding-top: 30px; }
   header h1 { font-size: clamp(1.7rem, 4vw, 2.45rem); margin: 0 0 6px; letter-spacing: -.025em; }
-  header small { color: #d7e5d9; display: block; margin-bottom: 4px; }
-  header p { color: #d7e5d9; margin: 0 0 22px; overflow-wrap: anywhere; }
+  .course-brand { display: flex; align-items: center; gap: clamp(14px, 3vw, 30px); padding-bottom: 17px; }
+  .course-logo { display: block; width: clamp(174px, 22vw, 218px); height: auto; flex: none;
+                 background: white; border-radius: 6px; }
+  .course-brand > div { min-width: 0; }
+  header p { color: #d7e5d9; margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+  header .course-credits { font-size: .96rem; }
+  header .program-title { margin: 10px 0 2px; color: #f7f3ea; font-size: 1.05rem; font-weight: 690; }
+  header .program-title small { color: #d7e5d9; margin-left: .4rem; font-size: .82rem; font-weight: 500; }
   nav { display: flex; flex-wrap: wrap; column-gap: 20px; }
   nav a { display: block; color: #f7f3ea; text-decoration: none; padding: 10px 0 12px; }
   nav a[aria-current] { border-bottom: 3px solid #efb987; font-weight: 650; }
@@ -96,6 +102,7 @@ STYLE = """
   .schema-isolated { margin-top: 18px; }
   @media (max-width: 540px) {
     .frame { padding-right: 16px; padding-left: 16px; }
+    .course-brand { flex-direction: column; align-items: flex-start; }
     form { align-items: stretch; }
     .schema { grid-template-columns: minmax(0,1fr); }
     .edge { justify-self: center; width: 2px; height: 32px; }
@@ -394,10 +401,25 @@ def layout(label, tabs, content, status=200, uploaded=False):
     <html lang="it">
     <head>
       <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Catalogo SQLite</title><style>{STYLE}</style>
+      <title>Archeologia Digitale · prof. Andrea D'Andrea · a.a. 2026-2027 · Catalogo SQLite</title>
+      <style>{STYLE}</style>
     </head>
     <body>
-      <header><div class="frame"><small>Versione 3.2</small><h1>Catalogo SQLite</h1><p>{escape(label)}</p>{tabs}</div></header>
+      <header>
+        <div class="frame">
+          <div class="course-brand">
+            <img class="course-logo" src="./logo_unior.png" width="294" height="116"
+                 alt="Università di Napoli L’Orientale">
+            <div>
+              <h1>Archeologia Digitale</h1>
+              <p class="course-credits">prof. Andrea D'Andrea · a.a. 2026-2027</p>
+              <p class="program-title">Catalogo SQLite <small>Versione 3.2</small></p>
+              <p>{escape(label)}</p>
+            </div>
+          </div>
+          {tabs}
+        </div>
+      </header>
       <main class="frame">
         <section class="upload-area" aria-label="Caricamento del database">
           <div class="file-actions">
@@ -505,11 +527,16 @@ def close_database(request):
     return response
 
 
+def university_logo(request):
+    return FileResponse(ROOT / "logo_unior.png", media_type="image/png")
+
+
 app = Starlette(lifespan=upload_lifespan, routes=[
     Route("/", browse, name="catalogo"),
     Route("/file", browse_file, name="file_caricato"),
     Route("/carica", upload_database, methods=["POST"]),
     Route("/chiudi", close_database, methods=["POST"]),
+    Route("/logo_unior.png", university_logo),
 ])
 
 
